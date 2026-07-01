@@ -20,8 +20,10 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
-UPLOAD_FOLDER = "uploads"
-OUTPUT_FOLDER = "outputs"
+import tempfile
+
+UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "uploads")
+OUTPUT_FOLDER = os.path.join(tempfile.gettempdir(), "outputs")
 ALLOWED_EXT   = {"docx"}
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -111,8 +113,9 @@ def upload():
             "total":  len(file_pairs),
         }
 
-    thread = threading.Thread(target=_run_job, args=(job_id, file_pairs), daemon=True)
-    thread.start()
+    # Run synchronously instead of in a background thread
+    # Vercel Serverless Functions freeze upon returning a response.
+    _run_job(job_id, file_pairs)
 
     return jsonify({"job_id": job_id})
 
