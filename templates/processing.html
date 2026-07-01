@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Processing… — SpellFix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <div class="page-wrapper">
+    <header class="site-header">
+      <div class="logo">
+        <span class="logo-icon">✦</span>
+        <span class="logo-text">SpellFix</span>
+      </div>
+    </header>
+
+    <main class="hero">
+      <div class="card processing-card">
+        <!-- Animated ring -->
+        <div class="ring-wrapper">
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle class="ring-track" cx="60" cy="60" r="52"/>
+            <circle class="ring-progress" cx="60" cy="60" r="52" id="ring-path"/>
+          </svg>
+          <span class="ring-icon">📝</span>
+        </div>
+
+        <h2 class="processing-title" id="proc-title">Spell-Checking Your Essays…</h2>
+        <p class="processing-sub" id="proc-sub">Please wait while we fix spelling errors without touching your formatting.</p>
+
+        <!-- Per-file status list -->
+        <div id="file-status-list" class="file-status-list"></div>
+
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+        </div>
+        <p class="progress-label" id="progress-label">Starting…</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const JOB_ID = "{{ job_id }}";
+    const bar    = document.getElementById('progress-bar');
+    const label  = document.getElementById('progress-label');
+    const title  = document.getElementById('proc-title');
+    const sub    = document.getElementById('proc-sub');
+    const list   = document.getElementById('file-status-list');
+
+    let pollInterval;
+
+    function renderFileRows(files, total) {
+      list.innerHTML = '';
+      files.forEach(f => {
+        const row = document.createElement('div');
+        row.className = 'fsr-row';
+        if (f.status === 'done') {
+          row.innerHTML = `<span class="fsr-icon done">✔</span>
+                           <span class="fsr-name">${f.filename}</span>
+                           <span class="fsr-stat">${f.runs_changed} correction${f.runs_changed !== 1 ? 's' : ''}</span>`;
+        } else if (f.status === 'error') {
+          row.innerHTML = `<span class="fsr-icon err">✗</span>
+                           <span class="fsr-name">${f.filename}</span>
+                           <span class="fsr-stat err-text">${f.error}</span>`;
+        } else {
+          row.innerHTML = `<span class="fsr-icon pend">…</span>
+                           <span class="fsr-name">${f.filename}</span>
+                           <span class="fsr-stat">Pending</span>`;
+        }
+        list.appendChild(row);
+      });
+      const pct = total > 0 ? Math.round((files.length / total) * 100) : 0;
+      bar.style.width = pct + '%';
+      label.textContent = `${files.length} of ${total} file${total !== 1 ? 's' : ''} complete`;
+    }
+
+    async function poll() {
+      try {
+        const res  = await fetch(`/status/${JOB_ID}`);
+        const data = await res.json();
+
+        renderFileRows(data.files || [], data.total || 1);
+
+        if (data.status === 'done') {
+          clearInterval(pollInterval);
+          bar.style.width = '100%';
+          title.textContent = 'All Done!';
+          sub.textContent   = 'Your corrected files are ready to download.';
+          label.textContent = 'Redirecting to results…';
+          setTimeout(() => { window.location.href = `/results/${JOB_ID}`; }, 1200);
+        }
+      } catch (e) {
+        label.textContent = 'Connection error — retrying…';
+      }
+    }
+
+    pollInterval = setInterval(poll, 1000);
+    poll();   // immediate first call
+  </script>
+</body>
+</html>

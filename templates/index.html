@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Essay Spell-Checker — Upload</title>
+  <meta name="description" content="Upload your essay documents for instant, formatting-safe automatic spell correction." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Animated background blobs ── -->
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <div class="page-wrapper">
+
+    <!-- ── Header ── -->
+    <header class="site-header">
+      <div class="logo">
+        <span class="logo-icon">✦</span>
+        <span class="logo-text">SpellFix</span>
+      </div>
+      <span class="badge">Spelling Only · Formatting Safe</span>
+    </header>
+
+    <!-- ── Hero ── -->
+    <main class="hero">
+      <h1 class="hero-title">
+        Autocorrect Every<br />
+        <span class="gradient-text">Essay Spelling Error</span>
+      </h1>
+      <p class="hero-sub">
+        Upload one or more <strong>.docx</strong> essays. Spelling mistakes are fixed
+        in-place — bold, italic, styles and tables stay exactly as they were.
+      </p>
+
+      <!-- ── Drop Zone ── -->
+      <div class="card upload-card" id="drop-zone">
+        <div class="drop-icon" id="drop-icon">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 44V20M32 20l-8 8M32 20l8 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="10" y="44" width="44" height="8" rx="4" stroke="currentColor" stroke-width="3"/>
+          </svg>
+        </div>
+        <p class="drop-title" id="drop-title">Drag &amp; drop your essays here</p>
+        <p class="drop-hint">or click to browse — .docx files only</p>
+
+        <input type="file" id="file-input" name="files" multiple accept=".docx" />
+
+        <div id="file-list" class="file-list hidden"></div>
+
+        <button class="btn-primary" id="upload-btn" disabled>
+          <span id="btn-label">Select files first</span>
+          <span id="btn-spinner" class="btn-spinner hidden"></span>
+        </button>
+      </div>
+
+      <!-- ── Features strip ── -->
+      <div class="features">
+        <div class="feature">
+          <span class="feature-icon">🔤</span>
+          <span>Spelling-only corrections</span>
+        </div>
+        <div class="feature">
+          <span class="feature-icon">🎨</span>
+          <span>Formatting preserved</span>
+        </div>
+        <div class="feature">
+          <span class="feature-icon">⚡</span>
+          <span>Batch processing</span>
+        </div>
+        <div class="feature">
+          <span class="feature-icon">📥</span>
+          <span>Instant download</span>
+        </div>
+      </div>
+    </main>
+
+  </div><!-- /page-wrapper -->
+
+  <script>
+    const dropZone   = document.getElementById('drop-zone');
+    const fileInput  = document.getElementById('file-input');
+    const fileList   = document.getElementById('file-list');
+    const uploadBtn  = document.getElementById('upload-btn');
+    const btnLabel   = document.getElementById('btn-label');
+    const btnSpinner = document.getElementById('btn-spinner');
+    const dropTitle  = document.getElementById('drop-title');
+
+    let selectedFiles = [];
+
+    // ── Click to open file picker ──
+    dropZone.addEventListener('click', e => {
+      if (e.target !== uploadBtn && !uploadBtn.contains(e.target)) {
+        fileInput.click();
+      }
+    });
+
+    // ── Drag events ──
+    ['dragenter','dragover'].forEach(evt =>
+      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('drag-over'); })
+    );
+    ['dragleave','drop'].forEach(evt =>
+      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove('drag-over'); })
+    );
+    dropZone.addEventListener('drop', e => {
+      const dt = e.dataTransfer;
+      handleFiles([...dt.files]);
+    });
+
+    fileInput.addEventListener('change', () => handleFiles([...fileInput.files]));
+
+    function handleFiles(files) {
+      const docx = files.filter(f => f.name.toLowerCase().endsWith('.docx'));
+      if (!docx.length) return;
+      selectedFiles = docx;
+      renderFileList();
+    }
+
+    function renderFileList() {
+      fileList.innerHTML = '';
+      fileList.classList.remove('hidden');
+      selectedFiles.forEach((f, i) => {
+        const kb = (f.size / 1024).toFixed(1);
+        const row = document.createElement('div');
+        row.className = 'file-row';
+        row.innerHTML = `
+          <span class="file-name">📄 ${f.name}</span>
+          <span class="file-size">${kb} KB</span>
+          <button class="file-remove" data-idx="${i}" title="Remove">✕</button>`;
+        fileList.appendChild(row);
+      });
+      fileList.querySelectorAll('.file-remove').forEach(btn =>
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          selectedFiles.splice(+btn.dataset.idx, 1);
+          renderFileList();
+          if (!selectedFiles.length) resetState();
+        })
+      );
+      dropTitle.textContent = `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''} selected`;
+      uploadBtn.disabled = false;
+      btnLabel.textContent = `Spell-Check ${selectedFiles.length} File${selectedFiles.length > 1 ? 's' : ''}`;
+    }
+
+    function resetState() {
+      fileList.classList.add('hidden');
+      dropTitle.textContent = 'Drag & drop your essays here';
+      uploadBtn.disabled = true;
+      btnLabel.textContent = 'Select files first';
+    }
+
+    // ── Upload ──
+    uploadBtn.addEventListener('click', async () => {
+      if (!selectedFiles.length) return;
+
+      uploadBtn.disabled = true;
+      btnLabel.classList.add('hidden');
+      btnSpinner.classList.remove('hidden');
+
+      const form = new FormData();
+      selectedFiles.forEach(f => form.append('files', f));
+
+      try {
+        const res  = await fetch('/upload', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        window.location.href = `/processing/${data.job_id}`;
+      } catch (err) {
+        alert('Upload failed: ' + err.message);
+        uploadBtn.disabled = false;
+        btnLabel.classList.remove('hidden');
+        btnSpinner.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

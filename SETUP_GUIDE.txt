@@ -1,0 +1,174 @@
+================================================================================
+  SPELLFIXM — ESSAY SPELL-CHECKER
+  Setup & Usage Guide
+================================================================================
+
+WHAT THIS TOOL DOES
+-------------------
+Automatically corrects spelling errors in Microsoft Word (.docx) essays.
+- Corrections are applied IN-PLACE on each text run, so all formatting
+  (bold, italic, underline, font colour, font size, paragraph styles,
+  tables, headers/footers, images) is preserved exactly.
+- Only SPELLING is fixed — grammar, punctuation, and capitalisation are
+  intentionally left alone.
+- Proper nouns (words starting with an uppercase letter), hyphenated
+  compounds, and tokens containing digits are never altered.
+
+
+REQUIREMENTS
+------------
+- Python 3.10 or later  (https://www.python.org/downloads/)
+- pip (bundled with Python)
+
+To check your Python version:
+    python --version
+
+
+INSTALLATION
+------------
+1. Open a terminal / PowerShell in the project folder (version1/).
+
+2. Install all dependencies in one command:
+       pip install -r requirement.txt
+
+   This installs:
+     • flask          — web interface
+     • python-docx    — .docx reading and writing
+     • pyspellchecker — offline English spelling dictionary
+     • werkzeug       — Flask utilities
+     • colorama       — coloured terminal output (Windows)
+
+
+================================================================================
+  OPTION A — WEB APPLICATION (Recommended for single/small batch uploads)
+================================================================================
+
+START THE SERVER
+----------------
+    python app.py
+
+Open your browser to:  http://127.0.0.1:5000
+
+HOW TO USE
+----------
+1. Drag & drop one or more .docx essay files onto the upload zone,
+   or click to open a file picker.
+2. Click  "Spell-Check N Files".
+3. Watch the live progress bar — each file is ticked off as it completes.
+4. On the Results page, review the per-file correction counts and click
+   "↓ Download" next to each file to save the corrected version.
+
+The corrected files are also saved in:  version1/outputs/<job-id>/
+
+
+================================================================================
+  OPTION B — BATCH COMMAND-LINE TOOL (Recommended for large folders)
+================================================================================
+
+BASIC USAGE
+-----------
+    python batch_correct.py --input <folder> --output <folder>
+
+Example — process all essays in my_essays/, save to fixed/:
+    python batch_correct.py --input my_essays --output fixed
+
+RECURSIVE (subfolders)
+-----------------------
+    python batch_correct.py --input semester_work --output semester_fixed --recurse
+
+DRY RUN (preview without saving)
+----------------------------------
+    python batch_correct.py --input my_essays --dry-run
+
+OUTPUT
+------
+The tool prints a per-file report:
+    ✔  essay1.docx
+       Changes: paragraphs=3  runs=7  tables=0   (0.43s)
+       → fixed/essay1.docx
+
+A summary at the end shows total corrections across all files.
+
+
+================================================================================
+  RUNNING THE TEST SUITE
+================================================================================
+
+STEP 1 — Generate the two sample essays:
+    python create_test_essays.py
+    → Creates  test_essays/essay1.docx  and  test_essays/essay2.docx
+      (both have deliberate spelling errors embedded in formatted runs)
+
+STEP 2 — Run the test suite:
+    python run_tests.py
+
+The test runner checks:
+  • Each known misspelling was corrected to the expected word
+  • Paragraph count is identical before and after
+  • Table count is identical before and after
+  • Run count is identical before and after (no merging/splitting)
+  • Bold, italic, underline, and font-size on every run are unchanged
+
+Corrected test files are saved in:  test_outputs/
+
+
+================================================================================
+  FILE STRUCTURE
+================================================================================
+
+version1/
+├── spellcheck.py          ← Core engine  (run-level in-place editing)
+├── app.py                 ← Flask web server
+├── batch_correct.py       ← Batch CLI tool
+├── create_test_essays.py  ← Generates test essays
+├── run_tests.py           ← Automated test suite
+├── requirement.txt        ← Python dependencies
+├── SETUP_GUIDE.txt        ← This file
+│
+├── templates/
+│   ├── index.html         ← Upload page
+│   ├── processing.html    ← Live progress page
+│   └── results.html       ← Download / summary page
+│
+├── static/
+│   └── style.css          ← Dark glassmorphism UI theme
+│
+├── uploads/               ← Temporary uploaded originals
+├── outputs/               ← Corrected files (web app)
+├── test_essays/           ← Sample essays with deliberate errors
+└── test_outputs/          ← Corrected test outputs
+
+
+================================================================================
+  KNOWN LIMITATIONS
+================================================================================
+
+• Only .docx format is supported.
+• The spelling dictionary is English (en-US).  For other languages, pass a
+  language code to SpellChecker(), e.g. SpellChecker(language='es') in
+  spellcheck.py.
+• Very unusual technical terms may be flagged.  Add a custom word list:
+      from spellchecker import SpellChecker
+      spell = SpellChecker()
+      spell.word_frequency.load_words(['myterm', 'anotherone'])
+• The web app stores jobs in memory — restarting the server clears them.
+  The output files in outputs/ are unaffected.
+
+
+================================================================================
+  QUICK-START CHEATSHEET
+================================================================================
+
+  # Install once
+  pip install -r requirement.txt
+
+  # Web UI
+  python app.py              → open http://127.0.0.1:5000
+
+  # Batch CLI
+  python batch_correct.py --input essays/ --output corrected/
+
+  # Test suite
+  python create_test_essays.py && python run_tests.py
+
+================================================================================

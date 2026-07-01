@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Results — SpellFix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <div class="page-wrapper">
+    <header class="site-header">
+      <div class="logo">
+        <span class="logo-icon">✦</span>
+        <span class="logo-text">SpellFix</span>
+      </div>
+    </header>
+
+    <main class="hero results-main">
+      <h1 class="hero-title" style="font-size:2rem;">
+        <span class="gradient-text">✔ Corrections Complete</span>
+      </h1>
+      <p class="hero-sub" style="margin-bottom:2rem;">
+        All spelling errors have been fixed. Download your corrected files below.
+      </p>
+
+      {% set total_corrections = job.files | sum(attribute='runs_changed', start=0) %}
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-num">{{ job.files | length }}</span>
+          <span class="stat-label">Files</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ total_corrections }}</span>
+          <span class="stat-label">Corrections</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ job.files | selectattr('status','eq','done') | list | length }}</span>
+          <span class="stat-label">Successful</span>
+        </div>
+      </div>
+
+      <div class="results-list">
+        {% for f in job.files %}
+        <div class="result-row {% if f.status == 'error' %}result-error{% endif %}">
+          <div class="result-info">
+            <span class="result-icon">{% if f.status == 'done' %}📄{% else %}⚠️{% endif %}</span>
+            <div>
+              <p class="result-name">{{ f.filename }}</p>
+              {% if f.status == 'done' %}
+                <p class="result-meta">
+                  {{ f.runs_changed }} run{{ 's' if f.runs_changed != 1 else '' }} corrected
+                  &nbsp;·&nbsp; {{ f.paras }} paragraph{{ 's' if f.paras != 1 else '' }}
+                  &nbsp;·&nbsp; {{ f.tables }} table{{ 's' if f.tables != 1 else '' }}
+                </p>
+                {% if f.corrections %}
+                <div class="corrections-list" style="margin-top:0.5rem; font-size: 0.85rem; color: #666; max-height: 150px; overflow-y: auto;">
+                  <strong style="color: #333;">Words corrected:</strong>
+                  <ul style="margin: 0.2rem 0 0 1rem; padding: 0;">
+                    {% for orig, corr in f.corrections %}
+                    <li><del>{{ orig }}</del> &rarr; <span style="color: #0d9488; font-weight: 500;">{{ corr }}</span></li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
+              {% else %}
+                <p class="result-meta err-text">{{ f.error }}</p>
+              {% endif %}
+            </div>
+          </div>
+          {% if f.status == 'done' %}
+          <a class="btn-download" href="/download/{{ job_id }}/{{ f.output }}">
+            ↓ Download
+          </a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <a class="btn-secondary" href="/">← Process more files</a>
+    </main>
+  </div>
+</body>
+</html>
